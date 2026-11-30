@@ -1,75 +1,31 @@
-# Room Vara — Android project
+# Room Vara v1.5 — Smart Room Rent Manager
 
-বাংলা ভাষার অফলাইন ভাড়া হিসাব অ্যাপ।
+বাংলা ও English সমর্থিত Android room-rent management app। Project root হলো এই `RoomVara/` ফোল্ডার।
 
-## ফিচার
-- প্রথমবার ৪–৮ সংখ্যার PIN তৈরি, পরেরবার PIN দিয়ে Login
-- ৪টি রুমের আলাদা হিসাব
-- প্রতি মাসে ভাড়াটিয়ার নাম ও মাসিক ভাড়া
-- আগের ও বর্তমান মিটার রিডিং, ইউনিট রেট ও স্বয়ংক্রিয় বিদ্যুৎ বিল
-- আলাদা Wi-Fi বিল, মোট পাওনার সঙ্গে যোগ
-- একাধিক পেমেন্ট এন্ট্রি, তারিখ ও সময় স্বয়ংক্রিয়ভাবে সংরক্ষণ
-- মাসভিত্তিক বকেয়া ও পেমেন্ট ইতিহাস
-- তথ্য ফোনের SQLite ডেটাবেজে থাকে; ইন্টারনেট লাগে না
+## অন্তর্ভুক্ত ফিচার
 
-## GitHub Actions দিয়ে APK তৈরি
-1. এই প্রজেক্ট GitHub repository-তে push করুন।
-2. GitHub repository-র **Actions** ট্যাব খুলুন।
-3. **Build Room Vara APK** workflow নির্বাচন করে **Run workflow** চাপুন; `main` branch-এ push করলেও build হবে।
-4. কাজ শেষ হলে workflow run-এর **Artifacts** অংশ থেকে `Room-Vara-debug-apk` ডাউনলোড করুন। ZIP-এর ভিতরে `app-debug.apk` থাকবে।
+- ৪টি রুমের মাসিক ভাড়া, ভাড়াটিয়ার নাম, বিদ্যুৎ মিটার ও Wi-Fi হিসাব
+- পেমেন্ট এন্ট্রি, বকেয়া হিসাব ও পেমেন্ট ইতিহাস
+- Calendar-ভিত্তিক মাস নির্বাচন ও মাসিক সারাংশ
+- Single-room ও combined receipt PDF, Print এবং Android Share chooser
+- Dark Mode
+- SQLite database backup / restore
+- ভাড়ার reminder ও reboot-এর পর reminder পুনরায় schedule
+- ভাড়াটিয়ার profile এবং NID / agreement / photo / PDF document storage
+- bKash, Nagad, অতিরিক্ত Nagad ও Upay নম্বর সেটিংস
+- PIN login এবং বাংলা / English UI
+- GitHub Actions দিয়ে APK build
 
-## Termux দিয়ে GitHub-এ আপলোড
-GitHub-এ আগে একটি খালি repository তৈরি করুন, যেমন `RoomVara`। এরপর Termux-এ ZIP extract করে প্রজেক্ট ফোল্ডারে যান:
+## GitHub Cloud Build
 
-```bash
-pkg update -y && pkg install git unzip -y
-termux-setup-storage
-cd ~/storage/downloads
-unzip RoomVara-Android-Project.zip
-cd RoomVara
+Project-এর `.github/workflows/android.yml` workflow push এবং manual `workflow_dispatch`-এ APK build করে। Build artifact-এর নাম `Room-Vara-debug-apk`।
 
-git init
-git add .
-git commit -m "Initial Room Vara app"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/RoomVara.git
-git push -u origin main
-```
+## Termux Upload Guide
 
-`YOUR_USERNAME`-এর জায়গায় আপনার GitHub username দিন। GitHub password নয়, প্রয়োজনে Personal Access Token ব্যবহার করতে হবে।
+আগের GitHub repository-তে এই project কপি করে push করার সম্পূর্ণ command `TERMUX_UPLOAD_BN.md` ফাইলে আছে।
 
-## নিরাপত্তা ও সীমাবদ্ধতা
-- PIN ফোনে SHA-256 hash হিসেবে রাখা হয়; এটি সাধারণ ব্যক্তিগত অ্যাপ-লক, উচ্চ-নিরাপত্তার authentication নয়।
-- PIN ভুলে গেলে অ্যাপের ডেটা clear করলে PIN reset হবে, তবে ফোনে থাকা ভাড়ার ডেটাও মুছে যাবে। আগে ব্যাকআপের ব্যবস্থা করুন।
-- ডেটা শুধু ওই ফোনেই থাকে; অ্যাপের ডেটা মুছে গেলে বা ফোন বদলালে ব্যাকআপ ছাড়া হিসাব হারাতে পারেন।
-- প্রথম MVP-তে মাসভিত্তিক তথ্য আলাদা করে লিখতে হবে; আগের মাসের মিটার রিডিং পরের মাসে নিজে কপি করতে হবে।
+## গুরুত্বপূর্ণ
 
-## নতুন ফিচার: ভাড়া নেওয়ার রিমাইন্ডার
-- হোম পেজ থেকে **ভাড়া নেওয়ার রিমাইন্ডার** খুলুন।
-- রুম নির্বাচন করে নিজের মতো বার্তা লিখুন।
-- তারিখ ও সময় নির্বাচন করে সেভ করুন।
-- নির্ধারিত সময়ে ফোনে নোটিফিকেশন আসবে; Android 13 বা পরের সংস্করণে নোটিফিকেশন অনুমতি দিতে হবে।
-- ফোন রিস্টার্ট হলে ভবিষ্যতের রিমাইন্ডারগুলো আবার schedule করার ব্যবস্থা আছে।
-- Android-এর ব্যাটারি সেভার/Doze নীতির কারণে কিছু ফোনে নোটিফিকেশন কয়েক মিনিট দেরিতে আসতে পারে।
+UI-টি reference image-এর সব প্রধান screen ও feature অনুসরণ করে সাজানো হয়েছে; তবে এটি reference image-এর pixel-perfect clone নয়। এখানে কোনো live Android device test বা successful APK compile-এর দাবি করা হচ্ছে না। GitHub Actions-এর build log যাচাই করে APK ইনস্টল করবেন।
 
-
-## Version 1.2 update
-- History Calendar: ক্যালেন্ডার থেকে আগের মাস নির্বাচন করে চারটি রুমের আলাদা হিসাব ও পেমেন্ট ইতিহাস দেখা যাবে।
-- Receipt screen: Single Room Receipt এবং Combined Receipt—দুটোরই আলাদা Save as PDF ও Print অপশন।
-- PDF রসিদে বাড়ির মালিক, ঠিকানা এবং bKash/Nagad/অতিরিক্ত Nagad/Upay নম্বর যোগ করা হয়েছে।
-- Dashboard-এ সব মাস মিলিয়ে মোট জমা (lifetime received) দেখানো হয়।
-- সব প্রধান অ্যাকশন বাটনে Green UI styling।
-
-## ভাড়াটিয়ার তথ্য ও ডকুমেন্ট (v1.3)
-- প্রতিটি রুমের জন্য আলাদা স্থায়ী ভাড়াটিয়ার মোবাইল নম্বর, NID/পরিচয়পত্র নম্বর, ঠিকানা ও নোট সংরক্ষণ করা যায়।
-- প্রতিটি রুমে একাধিক PDF, ছবি বা অন্যান্য ডকুমেন্ট যোগ করা যায়।
-- যোগ করা ডকুমেন্ট ফোনে অফলাইনে সংরক্ষিত থাকে; অ্যাপ থেকে খোলা ও মুছে ফেলা যায়।
-- এই ফিচার ব্যবহারে Android-এর ফাইল পিকার খোলে; ফাইলের অনুমতি আলাদা করে দিতে হয় না।
-
-
-## Version 1.4 — বাংলা / English Language Switch
-
-- Added a one-tap language switch button at the top of app screens.
-- Choose English or বাংলা; the selected language is saved on the phone and remains selected after closing and reopening the app.
-- Default language is বাংলা.
-- App version: 1.4 (versionCode 5).
+পুরোনো app-এর data update-এ রাখতে একই signing key প্রয়োজন। GitHub Actions-এর ephemeral debug key আলাদা হলে update install ব্যর্থ হতে পারে। সে ক্ষেত্রে uninstall-এর আগে Settings থেকে database backup নিন। Database backup tenant document files বা PIN preferences অন্তর্ভুক্ত করে না।
