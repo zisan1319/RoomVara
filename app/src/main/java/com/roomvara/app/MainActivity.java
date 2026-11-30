@@ -53,7 +53,7 @@ public class MainActivity extends Activity {
     int pageColor(){return darkMode()?Color.rgb(10,18,28):Color.rgb(247,250,248);}
     String month=new SimpleDateFormat("yyyy-MM",Locale.US).format(new Date());
     int green=Color.rgb(22,125,103), dark=Color.rgb(24,45,40);
-    public void onCreate(Bundle b){super.onCreate(b); db=new DB(this); ReminderReceiver.createChannel(this); if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},501); showLogin();}
+    public void onCreate(Bundle b){super.onCreate(b); SharedPreferences themePrefs=getSharedPreferences("roomvara_ui",MODE_PRIVATE); if(themePrefs.getInt("reference_theme_version",0)<2){themePrefs.edit().putBoolean("dark",false).putInt("reference_theme_version",2).apply();} db=new DB(this); ReminderReceiver.createChannel(this); if(android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},501); showLogin();}
     String pinHash(String pin){try{byte[] d=MessageDigest.getInstance("SHA-256").digest(pin.getBytes("UTF-8"));StringBuilder x=new StringBuilder();for(byte v:d)x.append(String.format(Locale.US,"%02x",v));return x.toString();}catch(Exception e){return pin;}}
     void showLogin(){
         loginScreen=true;
@@ -95,6 +95,7 @@ public class MainActivity extends Activity {
         if(title.toLowerCase(Locale.US).contains("history")||title.contains("ইতিহাস")||title.contains("পেমেন্ট ইতিহাস"))return "History";
         if(title.toLowerCase(Locale.US).contains("reminder")||title.contains("রিমাইন্ডার"))return "Reminder";
         if(title.toLowerCase(Locale.US).contains("setting")||title.contains("সেটিংস"))return "Menu";
+        if(title.toLowerCase(Locale.US).contains("receipt")||title.contains("রসিদ")||title.toLowerCase(Locale.US).contains("add"))return "Add";
         if(title.contains("রুম")||title.toLowerCase(Locale.US).contains("room"))return "Add";
         return "";
     }
@@ -102,7 +103,7 @@ public class MainActivity extends Activity {
         LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setPadding(dp(5),dp(4),dp(5),dp(4));nav.setBackground(shape(new int[]{Color.rgb(3,13,24),Color.rgb(12,28,39)},dp(18),0));
         String[] icons={"⌂","▦","＋","♟","☰"};String[] labels={"Home","History","Add","Reminder","Menu"};
-        Runnable[] actions={()->showHome(),()->showHistory(),()->showRoom(1),()->showReminders(),()->showSettings()};
+        Runnable[] actions={()->showHome(),()->showHistory(),()->showAdd(),()->showReminders(),()->showSettings()};
         for(int i=0;i<labels.length;i++){
             final int index=i;boolean selected=labels[i].equals(active);
             LinearLayout item=new LinearLayout(this);item.setOrientation(LinearLayout.VERTICAL);item.setGravity(Gravity.CENTER);item.setClickable(true);item.setFocusable(true);
@@ -120,6 +121,9 @@ public class MainActivity extends Activity {
     EditText edit(String hint,String val){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(tr(hint));e.setText(val==null?"":val);e.setTextSize(16);if(darkMode()){e.setTextColor(Color.WHITE);e.setHintTextColor(Color.LTGRAY);}return e;}
     void add(LinearLayout l, View v){l.addView(v,new LinearLayout.LayoutParams(-1,-2));}
     Button button(String s,Runnable r){Button b=new Button(this);b.setText(tr(s));b.setTextColor(Color.WHITE);b.setAllCaps(false);b.setTextSize(15);b.setMinHeight(54);b.setBackground(shape(new int[]{Color.rgb(0,132,91),Color.rgb(0,91,52)},13,0));b.setPadding(14,10,14,10);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,6,0,8);b.setLayoutParams(lp);b.setOnClickListener(v->r.run());return b;}
+    Button featureButton(String label,Runnable action){
+        Button b=button(label,action);b.setTextSize(14);b.setMinHeight(dp(48));b.setBackground(shape(new int[]{Color.rgb(0,145,62),Color.rgb(0,82,38)},dp(14),0));return b;
+    }
     LinearLayout card(){LinearLayout c=new LinearLayout(this);c.setOrientation(1);c.setPadding(12,10,12,10);c.setBackground(shape(new int[]{panelColor(),panelColor()},16,1));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(0,5,0,8);c.setLayoutParams(lp);return c;}
     TextView section(String value){TextView t=heroText(value,17,true,darkMode()?Color.WHITE:Color.rgb(0,65,35));t.setPadding(8,10,8,7);return t;}
     String val(EditText e){return e.getText().toString().trim();}
@@ -130,42 +134,73 @@ public class MainActivity extends Activity {
         d.setCornerRadius(radius); if(stroke>0)d.setStroke(2,Color.rgb(115,235,155)); return d;
     }
     TextView heroText(String value,int size,boolean bold,int color){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(null,Typeface.BOLD);t.setPadding(12,8,12,8);return t;}
+    ImageView referenceImage(String resourceName,int heightDp){
+        ImageView image=new ImageView(this);int id=getResources().getIdentifier(resourceName,"drawable",getPackageName());
+        if(id!=0)image.setImageResource(id);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setBackground(shape(new int[]{Color.WHITE,Color.WHITE},14,0));image.setClipToOutline(true);
+        image.setLayoutParams(new LinearLayout.LayoutParams(dp(86),dp(heightDp)));return image;
+    }
     void showHome(){
         loginScreen=false;
-        root=column();root.setPadding(12,8,12,8);root.setBackgroundColor(Color.rgb(2,30,19));
-        LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setBackgroundColor(Color.rgb(2,30,19));
+        root=column();root.setPadding(dp(10),dp(8),dp(10),dp(12));root.setBackgroundColor(Color.rgb(239,248,242));
+        LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setBackgroundColor(Color.rgb(239,248,242));
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.addView(root);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         page.addView(makeBottomNav("Home"),new LinearLayout.LayoutParams(-1,dp(70)));setContentView(page);
 
-        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(8,8,8,8);
-        TextView brand=heroText("🏠 Room Vara",23,true,Color.WHITE);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
-        TextView moon=heroText("☾   ⚙",22,true,Color.WHITE);moon.setOnClickListener(v->showSettings());header.addView(moon);add(root,header);
-        LinearLayout owner=new LinearLayout(this);owner.setGravity(Gravity.CENTER_VERTICAL);owner.setPadding(10,8,10,8);owner.setBackground(shape(new int[]{Color.rgb(8,108,45),Color.rgb(0,45,25)},20,1));
-        TextView house=heroText("🏡",44,true,Color.WHITE);owner.addView(house);TextView ownerInfo=heroText("MD MOFIZ GAZI\nTetlabo Rupgonj\nNarayangonj",15,true,Color.WHITE);owner.addView(ownerInfo);add(root,owner);
-        add(root,heroText("মাস: "+month,14,true,Color.WHITE));
+        LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(dp(8),dp(5),dp(8),dp(5));
+        header.setBackground(shape(new int[]{Color.rgb(0,145,54),Color.rgb(0,54,25)},dp(17),1));
+        int logoId=getResources().getIdentifier("roomvara_logo","drawable",getPackageName());if(logoId!=0){ImageView logoView=new ImageView(this);logoView.setImageResource(logoId);logoView.setScaleType(ImageView.ScaleType.FIT_CENTER);LinearLayout.LayoutParams lip=new LinearLayout.LayoutParams(dp(38),dp(38));lip.rightMargin=dp(5);header.addView(logoView,lip);}TextView brand=heroText("Room Vara",22,true,Color.WHITE);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
+        TextView moon=heroText("☾   ⚙",21,true,Color.WHITE);moon.setOnClickListener(v->showSettings());header.addView(moon);add(root,header);
+
+        LinearLayout owner=card();owner.setPadding(dp(7),dp(7),dp(7),dp(7));owner.setBackground(shape(new int[]{Color.rgb(0,145,45),Color.rgb(0,58,26)},dp(18),1));
+        LinearLayout ownerRow=new LinearLayout(this);ownerRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView house=referenceImage("roomvara_house",dp(80));LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(112),dp(78));hp.rightMargin=dp(9);ownerRow.addView(house,hp);
+        TextView ownerInfo=heroText("MD MOFIZ GAZI\nTetlabo Rupgonj\nNarayanganj",14,true,Color.WHITE);ownerRow.addView(ownerInfo,new LinearLayout.LayoutParams(0,-2,1));owner.addView(ownerRow);add(root,owner);
+        TextView monthLabel=heroText("মাস: "+month,13,true,Color.rgb(0,75,38));add(root,monthLabel);
+
         double rent=0,paid=0,due=0,elec=0,wifi=0;
         for(int i=1;i<=4;i++){Cursor c=db.getRoom(i,month);if(c.moveToFirst()){double r=c.getDouble(2),p=db.paid(i,month),u=Math.max(0,c.getDouble(4)-c.getDouble(3))*c.getDouble(5),w=c.getDouble(6);rent+=r;paid+=p;elec+=u;wifi+=w;due+=r+u+w-p;}c.close();}
-        TextView balance=heroText("💰  Total Balance\n৳ "+String.format(Locale.US,"%,.2f",db.totalPaid()),25,true,Color.WHITE);balance.setGravity(Gravity.CENTER);balance.setBackground(shape(new int[]{Color.rgb(0,190,48),Color.rgb(0,75,25)},22,1));add(root,balance);
+        TextView balance=heroText("💰  Total Balance\n৳ "+String.format(Locale.US,"%,.2f",db.totalPaid()),25,true,Color.WHITE);
+        balance.setGravity(Gravity.CENTER);balance.setBackground(shape(new int[]{Color.rgb(0,195,54),Color.rgb(0,92,29)},dp(19),1));add(root,balance);
         LinearLayout stats=new LinearLayout(this);stats.setOrientation(0);
-        TextView dueBox=heroText("❗ Due This Month\n৳ "+String.format(Locale.US,"%,.0f",due),15,true,Color.WHITE);dueBox.setBackground(shape(new int[]{Color.rgb(75,12,12),Color.rgb(30,10,10)},18,0));stats.addView(dueBox,new LinearLayout.LayoutParams(0,-2,1));
-        TextView paidBox=heroText("✅ Paid This Month\n৳ "+String.format(Locale.US,"%,.0f",paid),15,true,Color.WHITE);paidBox.setBackground(shape(new int[]{Color.rgb(0,130,30),Color.rgb(0,65,20)},18,0));stats.addView(paidBox,new LinearLayout.LayoutParams(0,-2,1));add(root,stats);
+        TextView dueBox=heroText("❗ Due This Month\n৳ "+String.format(Locale.US,"%,.0f",due),14,true,Color.WHITE);dueBox.setGravity(Gravity.CENTER);dueBox.setBackground(shape(new int[]{Color.rgb(125,20,20),Color.rgb(65,8,8)},dp(14),0));stats.addView(dueBox,new LinearLayout.LayoutParams(0,-2,1));
+        TextView paidBox=heroText("✅ Paid This Month\n৳ "+String.format(Locale.US,"%,.0f",paid),14,true,Color.WHITE);paidBox.setGravity(Gravity.CENTER);paidBox.setBackground(shape(new int[]{Color.rgb(0,155,45),Color.rgb(0,80,24)},dp(14),0));LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,-2,1);sp.leftMargin=dp(5);stats.addView(paidBox,sp);add(root,stats);
         LinearLayout row=null;
         for(int i=1;i<=4;i++){
             if(i%2==1){row=new LinearLayout(this);row.setOrientation(0);add(root,row);}
-            final int n=i;Cursor c=db.getRoom(i,month);String name="নাম সেট করা হয়নি";double r=0,u=0,w=0;if(c.moveToFirst()){name=c.getString(1);r=c.getDouble(2);u=Math.max(0,c.getDouble(4)-c.getDouble(3))*c.getDouble(5);w=c.getDouble(6);}c.close();
-            double p=db.paid(i,month),bal=r+u+w-p;LinearLayout card=new LinearLayout(this);card.setOrientation(1);card.setPadding(8,8,8,8);card.setBackground(shape(new int[]{Color.WHITE,Color.rgb(232,245,238)},18,0));
-            TextView room=heroText("🛏  রুম "+i+"\n"+name+"\n৳ "+String.format(Locale.US,"%,.0f",r)+"\n"+(bal<=0?"Paid":"Due: "+String.format(Locale.US,"%,.0f",bal)),14,true,Color.rgb(0,70,35));room.setGravity(Gravity.CENTER);card.addView(room);
-            TextView open=heroText("Open Account  ›",12,true,Color.WHITE);open.setGravity(Gravity.CENTER);open.setBackground(shape(new int[]{Color.rgb(0,150,45),Color.rgb(0,90,30)},16,0));open.setOnClickListener(v->showRoom(n));card.addView(open);
-            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(3,5,3,5);row.addView(card,cp);
+            final int n=i;Cursor c=db.getRoom(i,month);String name="নাম সেট করা হয়নি";double r=0,u=0,w=0;
+            if(c.moveToFirst()){name=c.getString(1);r=c.getDouble(2);u=Math.max(0,c.getDouble(4)-c.getDouble(3))*c.getDouble(5);w=c.getDouble(6);}c.close();
+            double p=db.paid(i,month),bal=r+u+w-p;
+            LinearLayout tile=new LinearLayout(this);tile.setOrientation(1);tile.setPadding(dp(6),dp(6),dp(6),dp(6));tile.setBackground(shape(new int[]{Color.WHITE,Color.rgb(239,249,242)},dp(15),1));
+            LinearLayout tileTop=new LinearLayout(this);tileTop.setGravity(Gravity.CENTER_VERTICAL);
+            ImageView roomPhoto=referenceImage("roomvara_room",dp(68));LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(dp(68),dp(65));rp.rightMargin=dp(5);tileTop.addView(roomPhoto,rp);
+            TextView room=heroText("রুম "+i+"\n"+name+"\n৳ "+String.format(Locale.US,"%,.0f",r),12,true,Color.rgb(0,65,35));tileTop.addView(room,new LinearLayout.LayoutParams(0,-2,1));tile.addView(tileTop);
+            TextView status=heroText(bal<=0?"Paid":"Due: "+String.format(Locale.US,"%,.0f",bal),12,true,bal<=0?Color.rgb(0,120,30):Color.RED);status.setGravity(Gravity.CENTER);tile.addView(status);
+            TextView open=heroText("Open Account  ›",12,true,Color.WHITE);open.setGravity(Gravity.CENTER);open.setBackground(shape(new int[]{Color.rgb(0,155,48),Color.rgb(0,90,30)},dp(12),0));tile.addView(open);
+            tile.setOnClickListener(v->showRoom(n));LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(dp(3),dp(5),dp(3),dp(5));row.addView(tile,cp);
         }
-        TextView banner=heroText("স্মার্ট ভাড়ার হিসাব, এখন আরও সহজ!",16,true,Color.WHITE);banner.setGravity(Gravity.CENTER);banner.setBackground(shape(new int[]{Color.rgb(0,130,40),Color.rgb(0,55,20)},18,1));add(root,banner);
-        add(root,button("📅 History Calendar • আগের মাসের হিসাব",()->showHistory()));
-        add(root,button("🧾 Receipt • PDF / Print",()->showReceiptOptions()));
-        add(root,button("📆 মাস পরিবর্তন",()->monthDialog()));
-        add(root,button("🔔 ভাড়া নেওয়ার রিমাইন্ডার",()->showReminders()));
-        add(root,button("⚙ Settings • Dark Mode • Backup / Import",()->showSettings()));
-        LinearLayout totals=card();totals.addView(section("📊 মাসিক সারাংশ"));totals.addView(text("মোট ভাড়া: "+money(rent)+"\nমোট জমা: "+money(paid)+"\nবিদ্যুৎ: "+money(elec)+"   Wi-Fi: "+money(wifi)+"\nসর্বমোট বকেয়া: "+money(due),16,true));add(root,totals);
+        TextView banner=heroText("স্মার্ট ভাড়ার হিসাব, এখন আরও সহজ!",15,true,Color.WHITE);banner.setGravity(Gravity.CENTER);banner.setBackground(shape(new int[]{Color.rgb(0,145,45),Color.rgb(0,55,20)},dp(16),1));add(root,banner);
+        LinearLayout quick=new LinearLayout(this);quick.setOrientation(0);
+        Button history=featureButton("📅 History",()->showHistory());Button receipt=featureButton("🧾 Receipt",()->showReceiptOptions());
+        quick.addView(history,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams q=new LinearLayout.LayoutParams(0,-2,1);q.leftMargin=dp(5);quick.addView(receipt,q);add(root,quick);
+        LinearLayout totals=card();totals.addView(section("📊 মাসিক সারাংশ"));
+        totals.addView(text("মোট ভাড়া: "+money(rent)+"\nমোট জমা: "+money(paid)+"\nবিদ্যুৎ: "+money(elec)+"   Wi-Fi: "+money(wifi)+"\nসর্বমোট বকেয়া: "+money(due),15,true));add(root,totals);
     }
+
+    void showAdd(){
+        base("Add • Room");
+        TextView intro=heroText("＋  রুম নির্বাচন করুন",19,true,Color.rgb(0,75,35));add(root,intro);
+        for(int i=1;i<=4;i++){
+            final int room=i;Cursor c=db.getRoom(i,month);String tenant="নাম সেট করা হয়নি";double rent=0;
+            if(c.moveToFirst()){tenant=c.getString(1);rent=c.getDouble(2);}c.close();
+            LinearLayout tile=card();tile.setOrientation(0);tile.setGravity(Gravity.CENTER_VERTICAL);
+            ImageView photo=referenceImage("roomvara_room",dp(76));LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(88),dp(72));pp.rightMargin=dp(9);tile.addView(photo,pp);
+            LinearLayout info=new LinearLayout(this);info.setOrientation(1);TextView name=heroText("রুম "+room+" • "+tenant,15,true,Color.rgb(0,65,35));info.addView(name);info.addView(text("মাসিক ভাড়া: "+money(rent),13,false));tile.addView(info,new LinearLayout.LayoutParams(0,-2,1));
+            Button edit=featureButton("Open  ›",()->showRoom(room));tile.addView(edit,new LinearLayout.LayoutParams(dp(100),-2));add(root,tile);
+        }
+        add(root,featureButton("🧾  Receipts • PDF / Print / Share",()->showReceiptOptions()));
+    }
+
     void monthDialog(){EditText e=edit("YYYY-MM",month);new AlertDialog.Builder(this).setTitle("মাস লিখুন (যেমন 2026-11)").setView(e).setPositiveButton("ঠিক আছে",(d,w)->{if(val(e).matches("\\d{4}-\\d{2}"))month=val(e);showHome();}).setNegativeButton("বাতিল",null).show();}
     void showRoom(int n){
         selected=n; Cursor c=db.getRoom(n,month);String name="",rent="",prev="0",curr="0",rate="0",wifi="0";
@@ -209,15 +244,24 @@ public class MainActivity extends Activity {
         LinearLayout monthBar=new LinearLayout(this);monthBar.setGravity(Gravity.CENTER);monthBar.setBackground(shape(new int[]{Color.rgb(0,145,60),Color.rgb(0,80,35)},14,0));
         TextView prev=heroText("‹",30,true,Color.WHITE), label=heroText(new SimpleDateFormat("MMMM yyyy",Locale.getDefault()).format(cal.getTime()),18,true,Color.WHITE), next=heroText("›",30,true,Color.WHITE);prev.setGravity(Gravity.CENTER);label.setGravity(Gravity.CENTER);next.setGravity(Gravity.CENTER);
         monthBar.addView(prev,new LinearLayout.LayoutParams(52,58));monthBar.addView(label,new LinearLayout.LayoutParams(0,58,1));monthBar.addView(next,new LinearLayout.LayoutParams(52,58));add(root,monthBar);
-        prev.setOnClickListener(v->{Calendar x=Calendar.getInstance();x.set(yy,mm,1);x.add(Calendar.MONTH,-1);showHistoryMonth(String.format(Locale.US,"%04d-%02d",x.get(Calendar.YEAR),x.get(Calendar.MONTH)+1));});
-        next.setOnClickListener(v->{Calendar x=Calendar.getInstance();x.set(yy,mm,1);x.add(Calendar.MONTH,1);showHistoryMonth(String.format(Locale.US,"%04d-%02d",x.get(Calendar.YEAR),x.get(Calendar.MONTH)+1));});
+        prev.setOnClickListener(v->{Calendar x=Calendar.getInstance();x.set(yy,mm,1);x.add(Calendar.MONTH,-1);month=String.format(Locale.US,"%04d-%02d",x.get(Calendar.YEAR),x.get(Calendar.MONTH)+1);showHistory();});
+        next.setOnClickListener(v->{Calendar x=Calendar.getInstance();x.set(yy,mm,1);x.add(Calendar.MONTH,1);month=String.format(Locale.US,"%04d-%02d",x.get(Calendar.YEAR),x.get(Calendar.MONTH)+1);showHistory();});
         GridLayout grid=new GridLayout(this);grid.setColumnCount(7);grid.setPadding(4,12,4,12);String[] days={"Sun","Mon","Tue","Wed","Thu","Fri","Sat"};for(String d:days){TextView t=heroText(d,12,true,Color.rgb(20,70,50));t.setGravity(Gravity.CENTER);GridLayout.LayoutParams hp=new GridLayout.LayoutParams();hp.width=0;hp.height=42;hp.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);grid.addView(t,hp);}
         Calendar first=Calendar.getInstance();first.set(yy,mm,1);int offset=first.get(Calendar.DAY_OF_WEEK)-1;int count=first.getActualMaximum(Calendar.DAY_OF_MONTH);
         for(int i=0;i<offset;i++){TextView blank=heroText("",13,false,Color.GRAY);GridLayout.LayoutParams bp=new GridLayout.LayoutParams();bp.width=0;bp.height=46;bp.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);grid.addView(blank,bp);}
         for(int day=1;day<=count;day++){final int d=day;TextView t=heroText(String.valueOf(day),15,true,Color.rgb(20,35,45));t.setGravity(Gravity.CENTER);t.setBackground(shape(new int[]{Color.WHITE,Color.rgb(242,248,244)},24,0));GridLayout.LayoutParams gl=new GridLayout.LayoutParams();gl.width=0;gl.height=46;gl.columnSpec=GridLayout.spec(GridLayout.UNDEFINED,1f);gl.setMargins(2,2,2,2);grid.addView(t,gl);t.setOnClickListener(v->showHistoryMonth(String.format(Locale.US,"%04d-%02d",yy,mm+1)));}
         LinearLayout calCard=card();calCard.addView(grid);add(root,calCard);
-        add(root,button("📊 "+new SimpleDateFormat("MMMM yyyy",Locale.getDefault()).format(cal.getTime())+" Summary",()->showHistoryMonth(String.format(Locale.US,"%04d-%02d",yy,mm+1))));
-        add(root,button("← বর্তমান মাসে ফিরুন",()->{month=new SimpleDateFormat("yyyy-MM",Locale.US).format(new Date());showHome();}));
+        String selectedMonth=String.format(Locale.US,"%04d-%02d",yy,mm+1);
+        add(root,featureButton("📊 "+new SimpleDateFormat("MMMM yyyy",Locale.getDefault()).format(cal.getTime())+" Summary",()->showHistoryMonth(selectedMonth)));
+        double totalRent=0,totalElectric=0,totalWifi=0,totalPaid=0,totalDue=0;
+        for(int room=1;room<=4;room++){Cursor rc=db.getRoom(room,selectedMonth);double rr=0,uu=0,ww=0;if(rc.moveToFirst()){rr=rc.getDouble(2);uu=Math.max(0,rc.getDouble(4)-rc.getDouble(3))*rc.getDouble(5);ww=rc.getDouble(6);}rc.close();double pp=db.paid(room,selectedMonth);totalRent+=rr;totalElectric+=uu;totalWifi+=ww;totalPaid+=pp;totalDue+=rr+uu+ww-pp;}
+        LinearLayout summary=card();summary.addView(section("📊 "+new SimpleDateFormat("MMMM yyyy",Locale.getDefault()).format(cal.getTime())+" Summary"));
+        summary.addView(text("🏠 Total Rent (4 Rooms)     "+money(totalRent)+"\n⚡ Total Electricity          "+money(totalElectric)+"\n📶 Total Wi-Fi                 "+money(totalWifi),14,true));
+        TextView dueTotal=heroText("Total Due     "+money(totalDue),17,true,Color.WHITE);dueTotal.setGravity(Gravity.CENTER);dueTotal.setBackground(shape(new int[]{Color.rgb(0,155,55),Color.rgb(0,82,30)},dp(14),0));summary.addView(dueTotal);add(root,summary);
+        LinearLayout recent=card();recent.addView(section("Recent Payments"));Cursor payments=db.payments(selectedMonth,0);int shown=0;
+        while(payments.moveToNext()&&shown<5){recent.addView(text("🟢  রুম "+payments.getInt(1)+"    "+money(payments.getDouble(3))+"\n"+payments.getString(5),13,true));shown++;}
+        payments.close();if(shown==0)recent.addView(text("এই মাসে কোনো পেমেন্ট নেই",13,false));add(root,recent);
+        add(root,featureButton("← বর্তমান মাসে ফিরুন",()->{month=new SimpleDateFormat("yyyy-MM",Locale.US).format(new Date());showHome();}));
     }
     void showHistoryMonth(String chosen){
         base("History • "+chosen);
@@ -245,10 +289,25 @@ public class MainActivity extends Activity {
     }
     void showReceiptOptions(){
         base("Receipt • PDF / Print / Share");
-        LinearLayout single=card();single.addView(section("🧾 Single Room Receipt"));Spinner roomPick=new Spinner(this);roomPick.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{tr("রুম ১"),tr("রুম ২"),tr("রুম ৩"),tr("রুম ৪")}));single.addView(roomPick);single.addView(button("📄 Save as PDF",()->saveReceiptPdf(buildReceiptPdf(roomPick.getSelectedItemPosition()+1,false))));single.addView(button("🖨 Print Receipt",()->printReceipt(buildReceiptPdf(roomPick.getSelectedItemPosition()+1,false),"Room Vara - Room "+(roomPick.getSelectedItemPosition()+1))));single.addView(button("📤 Share Receipt",()->shareReceipt(buildReceiptPdf(roomPick.getSelectedItemPosition()+1,false))));add(root,single);
-        LinearLayout all=card();all.addView(section("🏠 Combined Receipt (4 Rooms)"));all.addView(button("📄 Save Combined PDF",()->saveReceiptPdf(buildReceiptPdf(0,true))));all.addView(button("🖨 Print Combined Receipt",()->printReceipt(buildReceiptPdf(0,true),"Room Vara - Combined Receipt")));all.addView(button("📤 Share Combined Receipt",()->shareReceipt(buildReceiptPdf(0,true))));add(root,all);
-        add(root,button("← Home",()->showHome()));
+        LinearLayout single=card();single.setPadding(dp(14),dp(12),dp(14),dp(12));
+        TextView receiptHead=heroText("🏠  Room Vara\nRent Receipt",22,true,Color.rgb(0,110,48));receiptHead.setGravity(Gravity.CENTER);single.addView(receiptHead);
+        TextView receiptNo=heroText("Receipt No: RV-"+month.replace("-","")+"-001",11,true,Color.WHITE);receiptNo.setGravity(Gravity.CENTER);receiptNo.setBackground(shape(new int[]{Color.rgb(0,145,55),Color.rgb(0,90,35)},dp(10),0));single.addView(receiptNo);
+        Spinner roomPick=new Spinner(this);roomPick.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{tr("রুম ১"),tr("রুম ২"),tr("রুম ৩"),tr("রুম ৪")}));single.addView(roomPick);
+        TextView receiptDetails=heroText("",14,true,Color.rgb(20,45,35));receiptDetails.setPadding(dp(8),dp(12),dp(8),dp(12));receiptDetails.setBackground(shape(new int[]{Color.WHITE,Color.rgb(246,251,247)},dp(10),1));single.addView(receiptDetails);
+        Runnable refresh=()->{int room=roomPick.getSelectedItemPosition()+1;Cursor c=db.getRoom(room,month);String tenant="নাম সেট করা হয়নি";double rent=0,prev=0,curr=0,rate=0,wifi=0;if(c.moveToFirst()){tenant=c.getString(1);rent=c.getDouble(2);prev=c.getDouble(3);curr=c.getDouble(4);rate=c.getDouble(5);wifi=c.getDouble(6);}c.close();double units=Math.max(0,curr-prev),electric=units*rate,paid=db.paid(room,month),total=rent+electric+wifi;receiptDetails.setText("Room No.       :  "+room+"\nTenant Name  :  "+tenant+"\nMonthly Rent :  "+money(rent)+"\nElectricity      :  "+money(electric)+"\nWi-Fi                :  "+money(wifi)+"\nTotal Due        :  "+money(total)+"\nPaid Amount  :  "+money(paid)+"\nDue Amount    :  "+money(total-paid)+"\n\nOwner: MD MOFIZ GAZI\nAddress: Tetlabo Rupgonj, Narayanganj");};
+        roomPick.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onItemSelected(android.widget.AdapterView<?> p,View v,int pos,long id){refresh.run();}public void onNothingSelected(android.widget.AdapterView<?> p){}});
+        refresh.run();single.addView(text("Thank you for your payment!",14,true));
+        LinearLayout actions=new LinearLayout(this);actions.setOrientation(0);
+        Button pdf=featureButton("📄 PDF",()->saveReceiptPdf(buildReceiptPdf(roomPick.getSelectedItemPosition()+1,false)));
+        Button print=featureButton("🖨 Print",()->printReceipt(buildReceiptPdf(roomPick.getSelectedItemPosition()+1,false),"Room Vara - Room "+(roomPick.getSelectedItemPosition()+1)));
+        Button share=featureButton("↗ Share",()->shareReceipt(buildReceiptPdf(roomPick.getSelectedItemPosition()+1,false)));
+        actions.addView(pdf,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,-2,1);ap.leftMargin=dp(4);actions.addView(print,ap);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-2,1);bp.leftMargin=dp(4);actions.addView(share,bp);single.addView(actions);add(root,single);
+        LinearLayout all=card();all.addView(section("🏠 Combined Receipt • 4 Rooms"));
+        all.addView(featureButton("📄 Save Combined PDF",()->saveReceiptPdf(buildReceiptPdf(0,true))));
+        all.addView(featureButton("🖨 Print Combined Receipt",()->printReceipt(buildReceiptPdf(0,true),"Room Vara - Combined Receipt")));
+        all.addView(featureButton("📤 Share Combined Receipt",()->shareReceipt(buildReceiptPdf(0,true))));add(root,all);
     }
+
     void shareReceipt(byte[] bytes){
         try{File dir=new File(getCacheDir(),"shared");if(!dir.exists())dir.mkdirs();File f=new File(dir,"RoomVara_Receipt_"+month+".pdf");try(FileOutputStream out=new FileOutputStream(f)){out.write(bytes);out.flush();}
             android.net.Uri uri=FileProvider.getUriForFile(this,getPackageName()+".fileprovider",f);Intent send=new Intent(Intent.ACTION_SEND);send.setType("application/pdf");send.putExtra(Intent.EXTRA_STREAM,uri);send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(send,"Share Receipt"));
@@ -328,8 +387,17 @@ public class MainActivity extends Activity {
         LinearLayout appearance=card();appearance.addView(section("🌙 Dark Mode"));appearance.addView(text("Switch between light and dark theme",13,false));appearance.addView(button(darkMode()?"☀ Light Mode চালু করুন":"🌙 Dark Mode চালু করুন",()->{getSharedPreferences("roomvara_ui",MODE_PRIVATE).edit().putBoolean("dark",!darkMode()).apply();showSettings();}));add(root,appearance);
         LinearLayout backup=card();backup.addView(section("☁ Backup Data"));backup.addView(text("Save your rooms, tenants, payments and reminders",13,false));backup.addView(button("⬇ Backup Data / Export",()->createBackup()));backup.addView(button("⬆ Restore Data / Import",()->chooseRestore()));add(root,backup);
         LinearLayout pay=card();pay.addView(section("💳 Payment Numbers"));String[] labels={"bKash","Nagad","Nagad (Additional)","Upay"};String[] keys={"bkash","nagad","nagad2","upay"};String[] defaults={"01785711060","01785711060","01754286934","01785711060"};for(int i=0;i<labels.length;i++){final String key=keys[i];EditText e=edit(labels[i],getSharedPreferences("roomvara_ui",MODE_PRIVATE).getString(key,defaults[i]));pay.addView(e);pay.addView(button("Save "+labels[i],()->{getSharedPreferences("roomvara_ui",MODE_PRIVATE).edit().putString(key,val(e)).apply();Toast.makeText(this,"নম্বর সংরক্ষণ হয়েছে",Toast.LENGTH_SHORT).show();}));}add(root,pay);
-        LinearLayout about=card();about.addView(section("ℹ About App"));about.addView(text("Room Vara – Smart Room Rent Manager\nVersion 1.5\nBengali & English support",14,false));add(root,about);
+        LinearLayout about=card();about.addView(section("ℹ About App"));about.addView(text("Room Vara – Smart Room Rent Manager",14,true));about.addView(button("ℹ About App / অ্যাপ পরিচিতি",()->showAboutApp()));add(root,about);
         add(root,button("← Home",()->showHome()));
+    }
+    void showAboutApp(){
+        String version="1.6";
+        try{version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception ignored){}
+        new AlertDialog.Builder(this)
+            .setTitle("🏠 Room Vara")
+            .setMessage("Smart Room Rent Manager\n\nVersion "+version+"\nBengali & English Support\n\nBuild by ZISAN")
+            .setPositiveButton("OK",(dialog,which)->{})
+            .show();
     }
     void createBackup(){
         try{
