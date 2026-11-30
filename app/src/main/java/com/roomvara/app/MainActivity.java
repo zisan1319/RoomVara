@@ -86,8 +86,36 @@ public class MainActivity extends Activity {
         TextView lang=heroText(isBangla()?"🌐 EN":"🌐 বাংলা",13,true,Color.WHITE);lang.setGravity(Gravity.CENTER);lang.setOnClickListener(v->toggleLanguage());top.addView(lang);add(page,top);
         TextView h=text(title,20,true);h.setTextColor(darkMode()?Color.WHITE:Color.rgb(0,92,42));h.setPadding(4,14,4,8);add(root,h);
         ScrollView sc=new ScrollView(this);sc.setFillViewport(false);sc.addView(root);page.addView(sc,new LinearLayout.LayoutParams(-1,0,1));
-        if(!loginScreen){LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setPadding(5,5,5,5);nav.setBackground(shape(new int[]{Color.rgb(3,14,25),Color.rgb(13,27,38)},20,0));String[] names={"⌂\nHome","▦\nHistory","＋\nAdd","♟\nReminder","☰\nMenu"};Runnable[] acts={()->showHome(),()->showHistory(),()->showRoom(1),()->showReminders(),()->showSettings()};for(int i=0;i<names.length;i++){final int k=i;TextView item=heroText(names[i],11,true,k==4?Color.rgb(30,230,110):Color.WHITE);item.setGravity(Gravity.CENTER);item.setOnClickListener(v->acts[k].run());nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));}page.addView(nav,new LinearLayout.LayoutParams(-1,-2));}
+        if(!loginScreen) page.addView(makeBottomNav(activeTab(title)),new LinearLayout.LayoutParams(-1,dp(70)));
         setContentView(page);
+    }
+    int dp(float value){return (int)(value*getResources().getDisplayMetrics().density+0.5f);}
+    String activeTab(String title){
+        if(title==null)return "";
+        if(title.toLowerCase(Locale.US).contains("history")||title.contains("ইতিহাস")||title.contains("পেমেন্ট ইতিহাস"))return "History";
+        if(title.toLowerCase(Locale.US).contains("reminder")||title.contains("রিমাইন্ডার"))return "Reminder";
+        if(title.toLowerCase(Locale.US).contains("setting")||title.contains("সেটিংস"))return "Menu";
+        if(title.contains("রুম")||title.toLowerCase(Locale.US).contains("room"))return "Add";
+        return "";
+    }
+    LinearLayout makeBottomNav(String active){
+        LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setOrientation(LinearLayout.HORIZONTAL);
+        nav.setPadding(dp(5),dp(4),dp(5),dp(4));nav.setBackground(shape(new int[]{Color.rgb(3,13,24),Color.rgb(12,28,39)},dp(18),0));
+        String[] icons={"⌂","▦","＋","♟","☰"};String[] labels={"Home","History","Add","Reminder","Menu"};
+        Runnable[] actions={()->showHome(),()->showHistory(),()->showRoom(1),()->showReminders(),()->showSettings()};
+        for(int i=0;i<labels.length;i++){
+            final int index=i;boolean selected=labels[i].equals(active);
+            LinearLayout item=new LinearLayout(this);item.setOrientation(LinearLayout.VERTICAL);item.setGravity(Gravity.CENTER);item.setClickable(true);item.setFocusable(true);
+            if(i==2){
+                TextView plus=heroText("＋",30,true,Color.WHITE);plus.setGravity(Gravity.CENTER);plus.setPadding(0,0,0,dp(2));plus.setBackground(shape(new int[]{Color.rgb(0,205,75),Color.rgb(0,125,45)},dp(40),0));
+                LinearLayout.LayoutParams pp=new LinearLayout.LayoutParams(dp(52),dp(52));pp.bottomMargin=dp(1);item.addView(plus,pp);
+            }else{
+                TextView icon=heroText(icons[i],25,true,selected?Color.rgb(20,235,105):Color.WHITE);icon.setGravity(Gravity.CENTER);icon.setPadding(0,0,0,0);item.addView(icon,new LinearLayout.LayoutParams(-1,dp(32)));
+                TextView label=heroText(tr(labels[i]),11,true,selected?Color.rgb(20,235,105):Color.WHITE);label.setGravity(Gravity.CENTER);label.setPadding(0,0,0,0);item.addView(label,new LinearLayout.LayoutParams(-1,dp(22)));
+            }
+            item.setOnClickListener(v->actions[index].run());LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(0,-1,1);ip.setMargins(dp(2),0,dp(2),0);nav.addView(item,ip);
+        }
+        return nav;
     }
     EditText edit(String hint,String val){EditText e=new EditText(this);e.setSingleLine(true);e.setHint(tr(hint));e.setText(val==null?"":val);e.setTextSize(16);if(darkMode()){e.setTextColor(Color.WHITE);e.setHintTextColor(Color.LTGRAY);}return e;}
     void add(LinearLayout l, View v){l.addView(v,new LinearLayout.LayoutParams(-1,-2));}
@@ -107,11 +135,7 @@ public class MainActivity extends Activity {
         root=column();root.setPadding(12,8,12,8);root.setBackgroundColor(Color.rgb(2,30,19));
         LinearLayout page=new LinearLayout(this);page.setOrientation(1);page.setBackgroundColor(Color.rgb(2,30,19));
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(false);scroll.addView(root);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);nav.setBackground(shape(new int[]{Color.rgb(4,12,24),Color.rgb(12,24,35)},24,0));
-        String[] navNames={"⌂\nHome","▦\nHistory","＋\nAdd","♟\nReminder","☰\nMenu"};
-        Runnable[] navActions={()->showHome(),()->showHistory(),()->showRoom(1),()->showReminders(),()->showSettings()};
-        for(int i=0;i<navNames.length;i++){final int k=i;TextView item=heroText(navNames[i],12,true,i==0?Color.rgb(20,235,105):Color.WHITE);item.setGravity(Gravity.CENTER);item.setOnClickListener(v->navActions[k].run());nav.addView(item,new LinearLayout.LayoutParams(0,-2,1));}
-        page.addView(nav,new LinearLayout.LayoutParams(-1,-2));setContentView(page);
+        page.addView(makeBottomNav("Home"),new LinearLayout.LayoutParams(-1,dp(70)));setContentView(page);
 
         LinearLayout header=new LinearLayout(this);header.setGravity(Gravity.CENTER_VERTICAL);header.setPadding(8,8,8,8);
         TextView brand=heroText("🏠 Room Vara",23,true,Color.WHITE);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
