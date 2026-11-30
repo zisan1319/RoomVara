@@ -51,3 +51,25 @@ git push -u origin main
 - নির্ধারিত সময়ে ফোনে নোটিফিকেশন আসবে; Android 13 বা পরের সংস্করণে নোটিফিকেশন অনুমতি দিতে হবে।
 - ফোন রিস্টার্ট হলে ভবিষ্যতের রিমাইন্ডারগুলো আবার schedule করার ব্যবস্থা আছে।
 - Android-এর ব্যাটারি সেভার/Doze নীতির কারণে কিছু ফোনে নোটিফিকেশন কয়েক মিনিট দেরিতে আসতে পারে।
+
+
+## Version 1.2 update
+- History Calendar: ক্যালেন্ডার থেকে আগের মাস নির্বাচন করে চারটি রুমের আলাদা হিসাব ও পেমেন্ট ইতিহাস দেখা যাবে।
+- Receipt screen: Single Room Receipt এবং Combined Receipt—দুটোরই আলাদা Save as PDF ও Print অপশন।
+- PDF রসিদে বাড়ির মালিক, ঠিকানা এবং bKash/Nagad/অতিরিক্ত Nagad/Upay নম্বর যোগ করা হয়েছে।
+- Dashboard-এ সব মাস মিলিয়ে মোট জমা (lifetime received) দেখানো হয়।
+- সব প্রধান অ্যাকশন বাটনে Green UI styling।
+
+## ভাড়াটিয়ার তথ্য ও ডকুমেন্ট (v1.3)
+- প্রতিটি রুমের জন্য আলাদা স্থায়ী ভাড়াটিয়ার মোবাইল নম্বর, NID/পরিচয়পত্র নম্বর, ঠিকানা ও নোট সংরক্ষণ করা যায়।
+- প্রতিটি রুমে একাধিক PDF, ছবি বা অন্যান্য ডকুমেন্ট যোগ করা যায়।
+- যোগ করা ডকুমেন্ট ফোনে অফলাইনে সংরক্ষিত থাকে; অ্যাপ থেকে খোলা ও মুছে ফেলা যায়।
+- এই ফিচার ব্যবহারে Android-এর ফাইল পিকার খোলে; ফাইলের অনুমতি আলাদা করে দিতে হয় না।
+
+
+## Version 1.4 — বাংলা / English Language Switch
+
+- Added a one-tap language switch button at the top of app screens.
+- Choose English or বাংলা; the selected language is saved on the phone and remains selected after closing and reopening the app.
+- Default language is বাংলা.
+- App version: 1.4 (versionCode 5).
