@@ -18,3 +18,18 @@
 - Version: 1.6 (versionCode 8).
 
 Note: Source files have been updated. An Android APK build was not run in this environment because Gradle/Android build tooling is unavailable here.
+
+## UI Customization Update
+- Added persistent UI size control (70%–130%).
+- Added theme accent color choices: green, blue, purple, orange and teal.
+- Added font choices: sans-serif, serif, monospace and rounded.
+- Added Home room-card column choices (1–4 columns).
+- Added global text alignment choices: left, center and right.
+- Added a reset option for appearance preferences. Settings are stored locally on the device.
+
+
+## Version 1.8 – Receipt Language Toggle
+- Receipts screen now has a one-tap বাংলা / English switch.
+- Single-room receipt preview labels switch between Bengali and English, including ভাড়া, বিদ্যুৎ বিল, মোট পাওনা, জমা and বাকি.
+- Single and combined PDF/print receipts use the selected language for their labels and totals.
+- The selected language is saved in app preferences and remains selected after reopening the app.
